@@ -1,0 +1,11 @@
+dataset,minhash_only_lowest_safe_threshold,minhash_only_edited_recall_at_lowest_safe,minhash_only_unsafe_at_0.50,minhash_only_unsafe_at_0.90,minhash_only_edited_recall_at_0.90,policy_hard_negative_candidates_at_0.50,policy_hard_negative_candidates_at_0.90,policy_unsafe_any_threshold,policy_edited_recall_at_0.90
+tickets,0.85,0.34285714285714286,25,0,0.0,24,0,0,0.0
+bugs,0.9,0.2,17,0,0.2,16,6,0,0.0
+docs,0.95,0.0,20,10,0.2,350,0,0,1.0
+citations,0.9,0.0,15,0,0.0,76,6,0,1.0
+hosts,0.75,0.7,17,0,0.0,4,0,0,1.0
+configs,0.9,0.0,17,0,0.0,6,0,0,1.0
+code,0.85,0.0,16,0,0.0,6,0,0,1.0
+threads,0.85,0.016666666666666666,18,0,0.0,22,0,0,1.0
+revisions,0.9,0.0,10,0,0.0,16,0,0,1.0
+logs,0.8,0.45,25,0,0.0,16,0,0,1.0

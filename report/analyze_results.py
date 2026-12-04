@@ -203,6 +203,297 @@ def threshold_sensitivity() -> list[dict]:
     return rows
 
 
+# ---------------------------------------------------------------------------
+# Threshold analysis on real public history records (all ten datasets)
+# ---------------------------------------------------------------------------
+
+ALL_DATASETS = ("tickets", "bugs", "docs", "citations", "hosts", "configs", "code", "threads", "revisions", "logs")
+THRESHOLDS = tuple(round(0.50 + 0.05 * step, 2) for step in range(11))
+# Fields an incoming task would not carry: the verified answer and record bookkeeping.
+NON_TASK_FIELDS = {
+    "tickets": {"hid", "resolution_id", "opened"},
+    "bugs": {"hid", "component", "root_cause", "filed"},
+    "docs": {"hid", "category", "filed"},
+    "citations": {"hid", "verdict", "filed"},
+}
+FREE_TEXT_FIELD = {"citations": "raw"}
+NEUTRAL_EDIT = " Please let me know if anything else is needed."
+
+
+def history_answer(dataset: str, record: dict) -> dict:
+    """The answer reusing *record* would return, from its public verified fields."""
+
+    if dataset == "tickets":
+        return {"resolution_id": record["resolution_id"]}
+    if dataset == "bugs":
+        return {"component": record["component"], "root_cause": record["root_cause"]}
+    if dataset == "docs":
+        return {"category": record["category"], "duplicate_of": record["hid"]}
+    if dataset == "citations":
+        return record["verdict"]
+    return record["answer"]
+
+
+def doc_identifier(record: dict) -> str | None:
+    match = re.search(r"\b(?:CHG|INC|POL)-\d{3,4}\b|\bREL-\d+\.\d+\b", str(record.get("title", "")), re.IGNORECASE)
+    return match.group(0).upper() if match else None
+
+
+def expected_answer(dataset: str, query: dict, others: list[dict]) -> dict:
+    """Correct answer for a history record posed as a new task, from public fields only.
+
+    For ``docs`` the answer names the history record describing the same item
+    (README rule: same identifier and same status class, i.e. same verified
+    category), or ``None`` when no other history record is that item.
+    """
+
+    if dataset != "docs":
+        return history_answer(dataset, query)
+    twins = [r["hid"] for r in others if doc_identifier(r) == doc_identifier(query) and r["category"] == query["category"]]
+    return {"category": query["category"], "duplicate_of": twins[0] if twins else None}
+
+
+def task_view(dataset: str, record: dict) -> dict:
+    hidden = NON_TASK_FIELDS.get(dataset, {"hid", "answer", "filed"})
+    return {key: deepcopy(value) for key, value in record.items() if key not in hidden}
+
+
+def rerender(dataset: str, task: dict, kind: str) -> dict:
+    """Answer-preserving re-renderings named in the dataset READMEs."""
+
+    task = deepcopy(task)
+    if kind == "exact":
+        return task
+    field = FREE_TEXT_FIELD.get(dataset, "body")
+    if kind == "reformatted":  # re-wrapped whitespace and upper-cased headline
+        task[field] = " ".join(str(task.get(field, "")).split())
+        for headline in ("subject", "title"):
+            if isinstance(task.get(headline), str):
+                task[headline] = task[headline].upper()
+        return task
+    if kind == "edited":  # one neutral sentence: no identifier, number, or status word
+        task[field] = str(task.get(field, "")) + NEUTRAL_EDIT
+        return task
+    raise ValueError(kind)
+
+
+def raw_text(task: dict) -> str:
+    """Everything an incoming task shows, for the MinHash-only baseline."""
+
+    return " ".join(
+        json.dumps(value, ensure_ascii=False, sort_keys=True) if isinstance(value, (dict, list)) else str(value)
+        for _, value in sorted(task.items())
+    )
+
+
+def threshold_real_history() -> list[dict]:
+    """Per-dataset, per-threshold evidence on real public history records.
+
+    Two query sets per dataset, using only ``env/history.jsonl``:
+
+    * duplicates: every history record with its answer removed, re-rendered
+      exactly, reformatted, or lightly edited, queried against full history;
+    * real hard negatives: leave-one-out -- every history record queried
+      against all *other* records.  History holds no second copy of any item,
+      so a retrieved neighbour with a different verified answer is a genuine
+      look-alike that needs a different answer.
+
+    ``policy`` is the submitted TaskReusePolicy (MinHash on canonical
+    answer-critical text plus safety gate).  ``minhash_only`` reuses the top
+    raw-text MinHash neighbour at or above the threshold, with no gate.
+    """
+
+    from assignment2.minhash import LSHIndex, MinHasher
+
+    datasets = REPOSITORY / "assignment2" / "datasets"
+    rows = []
+    for dataset in ALL_DATASETS:
+        records = load_jsonl(datasets / dataset / "env" / "history.jsonl")
+        by_id = {r["hid"]: r for r in records}
+        tasks = {r["hid"]: task_view(dataset, r) for r in records}
+        expected_loo = {r["hid"]: expected_answer(dataset, r, [o for o in records if o["hid"] != r["hid"]]) for r in records}
+        expected_dup = {r["hid"]: history_answer(dataset, r) for r in records}
+        kinds = ("exact", "reformatted", "edited")
+        queries = [("dup", kind, hid, rerender(dataset, tasks[hid], kind)) for kind in kinds for hid in tasks]
+        queries += [("loo", "loo", hid, tasks[hid]) for hid in tasks]
+
+        # MinHash-only: ranked raw-text neighbours, computed once per query.
+        raw_index = LSHIndex(similarity_threshold=0.0, hasher=MinHasher())
+        for hid, task in tasks.items():
+            raw_index.add(hid, raw_text(task))
+        raw_ranked = [
+            [m for m in raw_index.query(raw_text(query), threshold=min(THRESHOLDS)) if not (role == "loo" and m.key == hid)]
+            for role, _, hid, query in queries
+        ]
+
+        # Policy: candidates from its own index; decide() re-run only when the
+        # candidate set above the threshold changes (its sole input).
+        policy = TaskReusePolicy(dataset, records, dataset_dir=datasets / dataset / "env")
+        signatures = {hid: policy.index._signatures[hid] for hid in tasks}
+        policy_ranked, policy_decisions = [], []
+        for role, _, hid, query in queries:
+            if role == "loo":
+                policy.index.remove(hid)
+            ranked = policy.index.query(policy.semantic_text(query), threshold=min(THRESHOLDS))
+            decisions, previous = {}, None
+            for threshold in THRESHOLDS:
+                keys = frozenset(m.key for m in ranked if m.similarity >= threshold)
+                if keys != previous:
+                    policy.threshold = threshold
+                    decision = policy.decide(query) if keys else None
+                    previous = keys
+                decisions[threshold] = decision
+            if role == "loo":
+                policy.index.add_signature(hid, signatures[hid], payload=policy._entries[hid])
+            policy_ranked.append(ranked)
+            policy_decisions.append(decisions)
+
+        for threshold in THRESHOLDS:
+            for method in ("policy", "minhash_only"):
+                tally = defaultdict(int)
+                for number, (role, kind, hid, _) in enumerate(queries):
+                    ranked = policy_ranked[number] if method == "policy" else raw_ranked[number]
+                    above = [m for m in ranked if m.similarity >= threshold]
+                    truth = (expected_dup if role == "dup" else expected_loo)[hid]
+                    if method == "policy":
+                        decision = policy_decisions[number][threshold]
+                        reused = decision.answer if decision is not None and decision.reuse else None
+                    else:
+                        reused = history_answer(dataset, by_id[above[0].key]) if above else None
+                    negatives = [m for m in above if history_answer(dataset, by_id[m.key]) != truth]
+                    if role == "dup":
+                        tally["dup_" + kind] += reused == truth
+                        tally["dup_unsafe"] += reused is not None and reused != truth
+                    else:
+                        tally["loo_hard_negative_candidates"] += len(negatives)
+                        tally["loo_queries_with_hard_negative"] += bool(negatives)
+                        tally["loo_unsafe"] += reused is not None and reused != truth
+                        tally["loo_correct_reuse"] += reused is not None and reused == truth
+                n = len(records)
+                rows.append({
+                    "dataset": dataset, "threshold": threshold, "method": method, "history_records": n,
+                    "recall_exact": tally["dup_exact"] / n,
+                    "recall_reformatted": tally["dup_reformatted"] / n,
+                    "recall_edited": tally["dup_edited"] / n,
+                    "duplicate_unsafe_reuses": tally["dup_unsafe"],
+                    "hard_negative_candidates": tally["loo_hard_negative_candidates"],
+                    "queries_with_hard_negative_candidate": tally["loo_queries_with_hard_negative"],
+                    "hard_negative_unsafe_reuses": tally["loo_unsafe"],
+                    "unsafe_reuses": tally["dup_unsafe"] + tally["loo_unsafe"],
+                    "hard_negative_unsafe_rate": tally["loo_unsafe"] / n,
+                    "coincidental_correct_reuses": tally["loo_correct_reuse"],
+                })
+    return rows
+
+
+def safe_threshold_summary(rows: list[dict]) -> list[dict]:
+    """Per dataset: lowest zero-unsafe MinHash-only threshold vs the policy."""
+
+    summary = []
+    for dataset in ALL_DATASETS:
+        own = [r for r in rows if r["dataset"] == dataset]
+        raw = [r for r in own if r["method"] == "minhash_only"]
+        safe = [r for r in raw if r["unsafe_reuses"] == 0]
+        best = min(safe, key=lambda r: r["threshold"]) if safe else None
+        at90 = {r["method"]: r for r in own if r["threshold"] == 0.90}
+        summary.append({
+            "dataset": dataset,
+            "minhash_only_lowest_safe_threshold": best["threshold"] if best else None,
+            "minhash_only_edited_recall_at_lowest_safe": best["recall_edited"] if best else None,
+            "minhash_only_unsafe_at_0.50": next(r["unsafe_reuses"] for r in raw if r["threshold"] == 0.50),
+            "minhash_only_unsafe_at_0.90": at90["minhash_only"]["unsafe_reuses"],
+            "minhash_only_edited_recall_at_0.90": at90["minhash_only"]["recall_edited"],
+            "policy_hard_negative_candidates_at_0.50": next(r["hard_negative_candidates"] for r in own if r["method"] == "policy" and r["threshold"] == 0.50),
+            "policy_hard_negative_candidates_at_0.90": at90["policy"]["hard_negative_candidates"],
+            "policy_unsafe_any_threshold": sum(r["unsafe_reuses"] for r in own if r["method"] == "policy"),
+            "policy_edited_recall_at_0.90": at90["policy"]["recall_edited"],
+        })
+    return summary
+
+
+def threshold_by_dataset_svg(path: Path, rows: list[dict]) -> None:
+    """Small multiples: one panel per dataset, recall and unsafe reuse vs threshold."""
+
+    series = (  # (method, metric, label, colour, dash)
+        ("minhash_only", "recall_edited", "MinHash-only: edited-duplicate recall", "#257de0", ""),
+        ("minhash_only", "hard_negative_unsafe_rate", "MinHash-only: wrong answer reused (leave-one-out)", "#f47230", "7 4"),
+        ("policy", "recall_edited", "Submitted policy: edited-duplicate recall", "#00b894", "2 3"),
+    )
+    width, cols, panel_w, panel_h = 1000, 5, 160, 120
+    left, top, gap_x, gap_y = 52, 92, 30, 62
+    height = top + 2 * panel_h + gap_y + 52
+    ink, muted, grid = "#191919", "#666666", "#e3e3e3"
+    font = 'font-family="Segoe UI, Arial, sans-serif"'
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        '<rect width="100%" height="100%" fill="#ffffff"/>',
+        f'<text x="{width / 2}" y="24" text-anchor="middle" {font} font-size="16" fill="{ink}">Threshold sweep on real public history, per dataset</text>',
+        f'<text x="{width / 2}" y="43" text-anchor="middle" {font} font-size="11.5" fill="{muted}">Orange: share of history records (leave-one-out) given a wrong answer from a look-alike record. The submitted policy reused no wrong answer at any threshold.</text>',
+    ]
+    for position, (_, _, label, colour, dash) in enumerate(series):
+        x = 40 + position * 330
+        dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+        parts.append(f'<line x1="{x}" y1="64" x2="{x + 26}" y2="64" stroke="{colour}" stroke-width="2.5"{dash_attr}/>'
+                     f'<text x="{x + 33}" y="68" {font} font-size="11.5" fill="{ink}">{label}</text>')
+    for index, dataset in enumerate(ALL_DATASETS):
+        ox = left + (index % cols) * (panel_w + gap_x)
+        oy = top + (index // cols) * (panel_h + gap_y)
+        sx = lambda t: ox + (t - 0.5) / 0.5 * panel_w
+        sy = lambda v: oy + panel_h - v * panel_h
+        parts.append(f'<text x="{ox}" y="{oy - 8}" {font} font-size="12" font-weight="600" fill="{ink}">{dataset}</text>')
+        for tick in (0.0, 0.5, 1.0):
+            parts.append(f'<line x1="{ox}" y1="{sy(tick):.1f}" x2="{ox + panel_w}" y2="{sy(tick):.1f}" stroke="{grid}" stroke-width="1"/>')
+            if index % cols == 0:
+                parts.append(f'<text x="{ox - 6}" y="{sy(tick) + 4:.1f}" text-anchor="end" {font} font-size="10" fill="{muted}">{int(tick * 100)}%</text>')
+        for tick in (0.5, 0.75, 1.0):
+            parts.append(f'<text x="{sx(tick):.1f}" y="{oy + panel_h + 14}" text-anchor="middle" {font} font-size="10" fill="{muted}">{tick:.2f}</text>')
+        own = [r for r in rows if r["dataset"] == dataset]
+        for method, metric, _, colour, dash in series:
+            points = sorted((r["threshold"], r[metric]) for r in own if r["method"] == method)
+            coords = " ".join(f"{sx(t):.1f},{sy(v):.1f}" for t, v in points)
+            dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+            parts.append(f'<polyline points="{coords}" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>')
+            parts.append(f'<polyline points="{coords}" fill="none" stroke="{colour}" stroke-width="2" stroke-linejoin="round"{dash_attr}/>')
+    parts.append(f'<text x="{width / 2}" y="{height - 12}" text-anchor="middle" {font} font-size="11.5" fill="{muted}">MinHash similarity threshold (0.50 to 1.00); full values in report/data/threshold_real_history.csv</text>')
+    parts.append("</svg>")
+    write_text(path, "\n".join(parts))
+
+
+# ---------------------------------------------------------------------------
+# Computational overhead versus savings (recorded runs, four-way matched set)
+# ---------------------------------------------------------------------------
+
+def overhead_vs_savings(completed: list[dict], four_keys: list[dict]) -> list[dict]:
+    index_rows = json.loads((DATA / "index_construction_seconds.json").read_text(encoding="utf-8"))["series"]
+    index_seconds = {(r["configuration"], r["dataset"]): r["task_index_construction_seconds"] for r in index_rows}
+    keyed = {(r["dataset"], r["configuration"], r["task_id"]): r for r in completed}
+    matched_datasets = sorted({key["dataset"] for key in four_keys})
+    rows = []
+    for config in CONFIGS[1:]:
+        for dataset in matched_datasets + ["all matched"]:
+            keys = [k for k in four_keys if dataset == "all matched" or k["dataset"] == dataset]
+            base = [keyed[(k["dataset"], "baseline", k["task_id"])] for k in keys]
+            current = [keyed[(k["dataset"], config, k["task_id"])] for k in keys]
+            datasets = matched_datasets if dataset == "all matched" else [dataset]
+            build = sum(index_seconds.get((config, name), 0.0) for name in datasets)
+            lookup = sum(float(r.get("task_lookup_seconds", 0) or 0) for r in current)
+            content = sum(float((r.get("content") or {}).get("total_processing_seconds", 0)) for r in current)
+            overhead = build + lookup + content
+            saved_active = sum(float(r["active_execution_seconds"]) for r in base) - sum(float(r["active_execution_seconds"]) for r in current)
+            rows.append({
+                "configuration": config, "dataset": dataset, "tasks": len(keys),
+                "task_reuses": sum(r.get("answer_source") == "task_reuse" for r in current),
+                "index_build_seconds": build, "lookup_seconds": lookup,
+                "content_processing_seconds": content, "total_overhead_seconds": overhead,
+                "active_seconds_saved": saved_active,
+                "elapsed_seconds_saved": sum(float(r["elapsed_seconds"]) for r in base) - sum(float(r["elapsed_seconds"]) for r in current),
+                "input_tokens_saved": sum(int(r["input_tokens"]) for r in base) - sum(int(r["input_tokens"]) for r in current),
+                "estimated_tool_output_tokens_saved": sum(int((r.get("content") or {}).get("estimated_tool_output_tokens_saved", 0)) for r in current),
+                "overhead_share_of_config_active_time": overhead / sum(float(r["active_execution_seconds"]) for r in current),
+            })
+    return rows
+
+
 def matched_svg(path: Path, summaries: list[dict]) -> None:
     labels = [row["configuration"] for row in summaries[1:]]
     metrics = ["input_tokens", "model_requests", "tool_calls", "active_execution_seconds", "elapsed_seconds"]
@@ -225,27 +516,6 @@ def matched_svg(path: Path, summaries: list[dict]) -> None:
     write_text(path, "\n".join(parts))
 
 
-def threshold_svg(path: Path, rows: list[dict]) -> None:
-    grouped = []
-    for threshold in sorted({row["threshold"] for row in rows}):
-        selected = [row for row in rows if row["threshold"] == threshold]
-        grouped.append((threshold, sum(r["duplicate_reuses"] for r in selected), sum(r["hard_negative_reuses"] for r in selected), sum(r["hard_negative_candidate_retrievals"] for r in selected)))
-    maximum = max(max(item[1:]) for item in grouped) or 1
-    x = lambda value: 70 + (value - 0.5) / 0.5 * 620
-    y = lambda value: 350 - value / maximum * 280
-    series = ((1, "duplicate reuse", "#16a34a"), (3, "hard-negative candidates", "#f59e0b"), (2, "unsafe hard-negative reuse", "#dc2626"))
-    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="760" height="430">', '<rect width="100%" height="100%" fill="white"/>', '<text x="380" y="25" text-anchor="middle" font-family="sans-serif" font-size="18">Offline threshold sensitivity (public history + synthetic examples)</text>', '<line x1="70" y1="350" x2="690" y2="350" stroke="#111"/><line x1="70" y1="70" x2="70" y2="350" stroke="#111"/>']
-    for index, label, color in series:
-        points = " ".join(f"{x(item[0]):.1f},{y(item[index]):.1f}" for item in grouped)
-        parts.append(f'<polyline points="{points}" fill="none" stroke="{color}" stroke-width="3"/>')
-    for threshold, *_ in grouped:
-        parts.append(f'<text x="{x(threshold):.1f}" y="372" text-anchor="middle" font-family="sans-serif" font-size="11">{threshold:.2f}</text>')
-    for position, (_, label, color) in enumerate(series):
-        parts.append(f'<rect x="{115+position*210}" y="397" width="13" height="13" fill="{color}"/><text x="{133+position*210}" y="408" font-family="sans-serif" font-size="12">{label}</text>')
-    parts.append("</svg>")
-    write_text(path, "\n".join(parts))
-
-
 def main() -> None:
     completed = load_jsonl(DATA / "completed_results.jsonl")
     incomplete = load_jsonl(DATA / "incomplete_results.jsonl")
@@ -254,6 +524,8 @@ def main() -> None:
     four_keys, four = four_way(completed)
     pair_keys, pairs = pairwise(completed)
     sensitivity = threshold_sensitivity()
+    real_thresholds = threshold_real_history()
+    overhead = overhead_vs_savings(completed, four_keys)
     previous.update({
         "completed_evaluations": len(completed),
         "incomplete_infrastructure_rows": len(incomplete),
@@ -274,12 +546,15 @@ def main() -> None:
     write_csv(DATA / "four_way_matched_summary.csv", four)
     write_csv(DATA / "pairwise_matched_summary.csv", pairs)
     write_csv(DATA / "threshold_sensitivity.csv", sensitivity)
+    write_csv(DATA / "threshold_real_history.csv", real_thresholds)
+    write_csv(DATA / "threshold_real_history_summary.csv", safe_threshold_summary(real_thresholds))
+    write_csv(DATA / "overhead_vs_savings.csv", overhead)
     dump(DATA / "aggregate.json", previous)
     dump(DATA / "matched_task_ids.json", four_keys)
     dump(DATA / "pairwise_matched_task_ids.json", pair_keys)
     FIGURES.mkdir(exist_ok=True)
     matched_svg(FIGURES / "matched_efficiency.svg", four)
-    threshold_svg(FIGURES / "threshold_sensitivity.svg", sensitivity)
+    threshold_by_dataset_svg(FIGURES / "threshold_by_dataset.svg", real_thresholds)
     print(json.dumps({
         "completed": len(completed),
         "four_way_matched_tasks": len(four_keys),

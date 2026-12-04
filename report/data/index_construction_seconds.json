@@ -1,0 +1,80 @@
+{
+  "series": [
+    {
+      "configuration": "task",
+      "dataset": "bugs",
+      "task_index_construction_seconds": 0.2738831000169739
+    },
+    {
+      "configuration": "task",
+      "dataset": "citations",
+      "task_index_construction_seconds": 0.17065749992616475
+    },
+    {
+      "configuration": "task",
+      "dataset": "code",
+      "task_index_construction_seconds": 0.05563550000078976
+    },
+    {
+      "configuration": "task",
+      "dataset": "configs",
+      "task_index_construction_seconds": 0.022318299976177514
+    },
+    {
+      "configuration": "task",
+      "dataset": "docs",
+      "task_index_construction_seconds": 0.0384402999188751
+    },
+    {
+      "configuration": "task",
+      "dataset": "hosts",
+      "task_index_construction_seconds": 0.023760100011713803
+    },
+    {
+      "configuration": "task",
+      "dataset": "logs",
+      "task_index_construction_seconds": 0.019218600005842745
+    },
+    {
+      "configuration": "task",
+      "dataset": "tickets",
+      "task_index_construction_seconds": 0.6744240000844002
+    },
+    {
+      "configuration": "combined",
+      "dataset": "bugs",
+      "task_index_construction_seconds": 0.3774128999793902
+    },
+    {
+      "configuration": "combined",
+      "dataset": "citations",
+      "task_index_construction_seconds": 0.1294791999971494
+    },
+    {
+      "configuration": "combined",
+      "dataset": "code",
+      "task_index_construction_seconds": 0.02886289998423308
+    },
+    {
+      "configuration": "combined",
+      "dataset": "configs",
+      "task_index_construction_seconds": 0.022123000002466142
+    },
+    {
+      "configuration": "combined",
+      "dataset": "hosts",
+      "task_index_construction_seconds": 0.02474999998230487
+    },
+    {
+      "configuration": "combined",
+      "dataset": "logs",
+      "task_index_construction_seconds": 0.01851150009315461
+    },
+    {
+      "configuration": "combined",
+      "dataset": "tickets",
+      "task_index_construction_seconds": 0.4084341999841854
+    }
+  ],
+  "source": "task_index_construction_seconds from each preserved series summary.json (last recorded build per series)"
+}
