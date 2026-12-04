@@ -1,0 +1,307 @@
+[
+  {
+    "configuration": "task",
+    "dataset": "bugs",
+    "task_id": "T-77ebd3"
+  },
+  {
+    "configuration": "task",
+    "dataset": "bugs",
+    "task_id": "T-90de5f"
+  },
+  {
+    "configuration": "task",
+    "dataset": "citations",
+    "task_id": "T-6aebce"
+  },
+  {
+    "configuration": "task",
+    "dataset": "citations",
+    "task_id": "T-aeee29"
+  },
+  {
+    "configuration": "task",
+    "dataset": "code",
+    "task_id": "T-1429da"
+  },
+  {
+    "configuration": "task",
+    "dataset": "code",
+    "task_id": "T-b372a7"
+  },
+  {
+    "configuration": "task",
+    "dataset": "configs",
+    "task_id": "T-025f77"
+  },
+  {
+    "configuration": "task",
+    "dataset": "configs",
+    "task_id": "T-1344eb"
+  },
+  {
+    "configuration": "task",
+    "dataset": "configs",
+    "task_id": "T-4885f6"
+  },
+  {
+    "configuration": "task",
+    "dataset": "configs",
+    "task_id": "T-b06652"
+  },
+  {
+    "configuration": "task",
+    "dataset": "configs",
+    "task_id": "T-c78125"
+  },
+  {
+    "configuration": "task",
+    "dataset": "docs",
+    "task_id": "T-8a000c"
+  },
+  {
+    "configuration": "task",
+    "dataset": "docs",
+    "task_id": "T-9f7d7c"
+  },
+  {
+    "configuration": "task",
+    "dataset": "docs",
+    "task_id": "T-a24d3d"
+  },
+  {
+    "configuration": "task",
+    "dataset": "docs",
+    "task_id": "T-bec0fe"
+  },
+  {
+    "configuration": "task",
+    "dataset": "docs",
+    "task_id": "T-daca19"
+  },
+  {
+    "configuration": "task",
+    "dataset": "hosts",
+    "task_id": "T-cfd279"
+  },
+  {
+    "configuration": "task",
+    "dataset": "hosts",
+    "task_id": "T-f79c5b"
+  },
+  {
+    "configuration": "task",
+    "dataset": "logs",
+    "task_id": "T-28a408"
+  },
+  {
+    "configuration": "task",
+    "dataset": "logs",
+    "task_id": "T-539792"
+  },
+  {
+    "configuration": "task",
+    "dataset": "tickets",
+    "task_id": "T-295009"
+  },
+  {
+    "configuration": "task",
+    "dataset": "tickets",
+    "task_id": "T-53f313"
+  },
+  {
+    "configuration": "task",
+    "dataset": "tickets",
+    "task_id": "T-a1baca"
+  },
+  {
+    "configuration": "task",
+    "dataset": "tickets",
+    "task_id": "T-c24ed9"
+  },
+  {
+    "configuration": "task",
+    "dataset": "tickets",
+    "task_id": "T-f7c48c"
+  },
+  {
+    "configuration": "content",
+    "dataset": "bugs",
+    "task_id": "T-77ebd3"
+  },
+  {
+    "configuration": "content",
+    "dataset": "bugs",
+    "task_id": "T-90de5f"
+  },
+  {
+    "configuration": "content",
+    "dataset": "citations",
+    "task_id": "T-6aebce"
+  },
+  {
+    "configuration": "content",
+    "dataset": "citations",
+    "task_id": "T-aeee29"
+  },
+  {
+    "configuration": "content",
+    "dataset": "code",
+    "task_id": "T-1429da"
+  },
+  {
+    "configuration": "content",
+    "dataset": "code",
+    "task_id": "T-b372a7"
+  },
+  {
+    "configuration": "content",
+    "dataset": "configs",
+    "task_id": "T-025f77"
+  },
+  {
+    "configuration": "content",
+    "dataset": "configs",
+    "task_id": "T-1344eb"
+  },
+  {
+    "configuration": "content",
+    "dataset": "configs",
+    "task_id": "T-4885f6"
+  },
+  {
+    "configuration": "content",
+    "dataset": "configs",
+    "task_id": "T-b06652"
+  },
+  {
+    "configuration": "content",
+    "dataset": "configs",
+    "task_id": "T-c78125"
+  },
+  {
+    "configuration": "content",
+    "dataset": "hosts",
+    "task_id": "T-cfd279"
+  },
+  {
+    "configuration": "content",
+    "dataset": "hosts",
+    "task_id": "T-f79c5b"
+  },
+  {
+    "configuration": "content",
+    "dataset": "tickets",
+    "task_id": "T-295009"
+  },
+  {
+    "configuration": "content",
+    "dataset": "tickets",
+    "task_id": "T-53f313"
+  },
+  {
+    "configuration": "content",
+    "dataset": "tickets",
+    "task_id": "T-a1baca"
+  },
+  {
+    "configuration": "content",
+    "dataset": "tickets",
+    "task_id": "T-c24ed9"
+  },
+  {
+    "configuration": "content",
+    "dataset": "tickets",
+    "task_id": "T-f7c48c"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "bugs",
+    "task_id": "T-77ebd3"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "bugs",
+    "task_id": "T-90de5f"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "citations",
+    "task_id": "T-6aebce"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "citations",
+    "task_id": "T-aeee29"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "code",
+    "task_id": "T-1429da"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "code",
+    "task_id": "T-b372a7"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "configs",
+    "task_id": "T-025f77"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "configs",
+    "task_id": "T-1344eb"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "configs",
+    "task_id": "T-4885f6"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "configs",
+    "task_id": "T-b06652"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "configs",
+    "task_id": "T-c78125"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "hosts",
+    "task_id": "T-cfd279"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "hosts",
+    "task_id": "T-f79c5b"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "tickets",
+    "task_id": "T-295009"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "tickets",
+    "task_id": "T-53f313"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "tickets",
+    "task_id": "T-a1baca"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "tickets",
+    "task_id": "T-c24ed9"
+  },
+  {
+    "configuration": "combined",
+    "dataset": "tickets",
+    "task_id": "T-f7c48c"
+  }
+]

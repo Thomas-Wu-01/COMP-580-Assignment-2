@@ -1,0 +1,51 @@
+{
+  "compression_fallback": {
+    "base_reference_id": null,
+    "candidate_similarity": null,
+    "compressed": false,
+    "difference_seconds": 0.0,
+    "estimated_tool_output_tokens_saved": 0,
+    "exact_duplicate": false,
+    "fallback_reason": "short_output",
+    "identity": "list_files({})",
+    "lookup_seconds": 0.0,
+    "original_chars": 39,
+    "path": "combined\\bugs\\seq001_T-77ebd3\\content_events.json",
+    "reference_id": null,
+    "returned_chars": 39,
+    "tool_name": "list_files",
+    "total_seconds": 3.6800047382712364e-05
+  },
+  "rejected_hard_negative": {
+    "candidate_was_retrieved": true,
+    "change": "platform changed while a 120-token story remained shared",
+    "reason": "dataset safety gate requires answer-critical platform identity",
+    "reuse": false,
+    "source": "offline synthetic test_high_similarity_ticket_hard_negative_is_rejected"
+  },
+  "successful_compression": {
+    "base_reference_id": "O000004",
+    "candidate_similarity": 0.875,
+    "compressed": true,
+    "difference_seconds": 0.00018149998504668474,
+    "estimated_tool_output_tokens_saved": 783,
+    "exact_duplicate": false,
+    "fallback_reason": null,
+    "identity": "read_file({\"path\":\"scenarios\\\\SDK-1266\\\\adapters\\\\braintree.py\"})",
+    "lookup_seconds": 0.012240299955010414,
+    "original_chars": 4255,
+    "path": "combined\\code\\seq001_T-1429da\\content_events.json",
+    "reference_id": "O000005",
+    "returned_chars": 1124,
+    "tool_name": "read_file",
+    "total_seconds": 0.01246170001104474
+  },
+  "successful_verified_task_reuse": {
+    "configuration": "combined",
+    "dataset": "citations",
+    "similarity": 1.0,
+    "source_id": "H-ee440d",
+    "task_id": "T-6aebce",
+    "verification": "PASS"
+  }
+}

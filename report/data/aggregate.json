@@ -1,0 +1,112 @@
+{
+  "completed_evaluations": 86,
+  "examples": {
+    "compression_fallback": {
+      "base_reference_id": null,
+      "candidate_similarity": null,
+      "compressed": false,
+      "difference_seconds": 0.0,
+      "estimated_tool_output_tokens_saved": 0,
+      "exact_duplicate": false,
+      "fallback_reason": "short_output",
+      "identity": "list_files({})",
+      "lookup_seconds": 0.0,
+      "original_chars": 39,
+      "path": "combined\\bugs\\seq001_T-77ebd3\\content_events.json",
+      "reference_id": null,
+      "returned_chars": 39,
+      "tool_name": "list_files",
+      "total_seconds": 3.6800047382712364e-05
+    },
+    "rejected_hard_negative": {
+      "candidate_was_retrieved": true,
+      "change": "platform changed while a 120-token story remained shared",
+      "reason": "dataset safety gate requires answer-critical platform identity",
+      "reuse": false,
+      "source": "offline synthetic test_high_similarity_ticket_hard_negative_is_rejected"
+    },
+    "successful_compression": {
+      "base_reference_id": "O000004",
+      "candidate_similarity": 0.875,
+      "compressed": true,
+      "difference_seconds": 0.00018149998504668474,
+      "estimated_tool_output_tokens_saved": 783,
+      "exact_duplicate": false,
+      "fallback_reason": null,
+      "identity": "read_file({\"path\":\"scenarios\\\\SDK-1266\\\\adapters\\\\braintree.py\"})",
+      "lookup_seconds": 0.012240299955010414,
+      "original_chars": 4255,
+      "path": "combined\\code\\seq001_T-1429da\\content_events.json",
+      "reference_id": "O000005",
+      "returned_chars": 1124,
+      "tool_name": "read_file",
+      "total_seconds": 0.01246170001104474
+    },
+    "successful_verified_task_reuse": {
+      "configuration": "combined",
+      "dataset": "citations",
+      "similarity": 1.0,
+      "source_id": "H-ee440d",
+      "task_id": "T-6aebce",
+      "verification": "PASS"
+    }
+  },
+  "four_way_matched_datasets": [
+    "bugs",
+    "citations",
+    "code",
+    "configs",
+    "hosts",
+    "tickets"
+  ],
+  "four_way_matched_tasks": 18,
+  "incomplete_infrastructure_consumption": {
+    "active_execution_seconds": 119.913227,
+    "elapsed_seconds": 666.3839889999999,
+    "http_attempts": 14.0,
+    "input_tokens": 9186.0,
+    "model_requests": 6.0,
+    "output_tokens": 58.0,
+    "rate_limit_wait_seconds": 546.4707619999999,
+    "tool_calls": 4.0
+  },
+  "incomplete_infrastructure_rows": 2,
+  "index_construction_seconds": 2.2879247999517247,
+  "overall_completed": {
+    "accuracy": 0.8604651162790697,
+    "active_execution_seconds": 3632.9366720997946,
+    "completed": 86,
+    "content_compressions": 20,
+    "content_eligible_calls": 306,
+    "content_processing_seconds": 10.833034799434245,
+    "elapsed_seconds": 8528.164820099795,
+    "estimated_tool_output_tokens_saved": 10812,
+    "http_attempts": 892.0,
+    "input_tokens": 9376104.0,
+    "model_requests": 866.0,
+    "output_tokens": 22252.0,
+    "passes": 74,
+    "rate_limit_wait_seconds": 4895.228148,
+    "task_lookup_seconds": 0.08708069962449372,
+    "task_reuse_passes": 12,
+    "task_reuses": 12,
+    "tool_calls": 792.0
+  },
+  "pairwise_matched_tasks": {
+    "combined": 18,
+    "content": 18,
+    "task": 25
+  },
+  "quota": {
+    "daily_safety_ceiling": 490,
+    "maximum_observed_rolling_rpm": 12,
+    "maximum_observed_rolling_tpm": 211432,
+    "preserved_admission_windows": 3,
+    "preserved_daily_http_attempts": 490
+  },
+  "source_hashes": {
+    "content.py": "9e0af1f90143108e1af64409869bf845acaafe42d80054fc5fa93685041ca294",
+    "minhash.py": "9a583a53bab621f0abd2c1c9bb18328fe9770c4c169b2c7d45524992f816780b",
+    "policy.py": "b04ffab26d34be3d00e41199291f29f6943c1f2908c5f485e4876b16a9ef428c"
+  }
+}
