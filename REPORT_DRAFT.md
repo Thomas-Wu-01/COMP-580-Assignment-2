@@ -133,10 +133,10 @@ Within these limits, task reuse was both safe (12/12 verified reuses passed) and
 
 ## Reproduction
 
-The implementation was tested with Python 3.13.17; both repositories require Python 3.9 or newer, and Spartacus 0.5.0 has no third-party runtime dependencies. In a fresh parent workspace, clone the student's fork and the exact Spartacus revision, create a virtual environment, and install Spartacus locally:
+The implementation was tested with Python 3.13.17; both repositories require Python 3.9 or newer, and Spartacus 0.5.0 has no third-party runtime dependencies. In a fresh parent workspace, clone the submission repository and the exact Spartacus revision, create a virtual environment, and install Spartacus locally:
 
 ```powershell
-git clone <YOUR-ASSIGNMENT-FORK-URL> Assignment2_COMP_580
+git clone https://github.com/Thomas-Wu-01/COMP-580-Assignment-2.git Assignment2_COMP_580
 git clone https://github.com/sahiljoshi515/Spartacus.git Spartacus
 git -C Spartacus checkout 711db625b3513a34c6521010ea64a35635825b5a
 py -3.13 -m venv .venv

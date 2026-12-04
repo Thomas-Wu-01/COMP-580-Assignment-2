@@ -16,9 +16,10 @@ The student implementation is in `assignment2/minhash.py`, `assignment2/policy.p
 
 The implementation requires Python 3.9 or newer and was validated with Python 3.13.17 on Windows. It uses Spartacus 0.5.0 at exact revision `711db625b3513a34c6521010ea64a35635825b5a`, whose runtime dependency list is empty.
 
-From a parent workspace containing this repository:
+In an empty parent workspace (the runner expects `Spartacus` and `.env` beside this repository):
 
 ```powershell
+git clone https://github.com/Thomas-Wu-01/COMP-580-Assignment-2.git Assignment2_COMP_580
 git clone https://github.com/sahiljoshi515/Spartacus.git Spartacus
 git -C Spartacus checkout 711db625b3513a34c6521010ea64a35635825b5a
 py -3.13 -m venv .venv
