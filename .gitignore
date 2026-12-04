@@ -1,6 +1,19 @@
 __pycache__/
 *.pyc
 .DS_Store
+.env
+.env.*
+!.env.example
+*.zip
+*.tmp
 # ablation variants of the datasets are generated, not kept
 assignment2/datasets/*-d[0-9][0-9]/
 assignment2/datasets/*-h[0-9]*/
+# local environments and generated experiment output (live runs write outside
+# the repository by default; these guard against an in-repo --output)
+.venv/
+venv/
+experiment_results/
+reproduce_*/
+rate_limit_state.json*
+STOP_SERVICE_ERRORS.json
