@@ -8,6 +8,37 @@ The goal is simple:
 
 You will use this repository and the [Spartacus agentic harness](https://github.com/sahiljoshi515/Spartacus). The tasks, evaluation datasets, and verifiers are already provided.
 
+## Submitted Implementation
+
+The student implementation is in `assignment2/minhash.py`, `assignment2/policy.py`, and `assignment2/content.py`. The final report is available as `REPORT_DRAFT.md` and `REPORT_FINAL.pdf`; sanitized preserved measurements, the two figures, and an offline reproduction script are under `report/`.
+
+### Installation
+
+The implementation requires Python 3.9 or newer and was validated with Python 3.13.17 on Windows. It uses Spartacus 0.5.0 at exact revision `711db625b3513a34c6521010ea64a35635825b5a`, whose runtime dependency list is empty.
+
+From a parent workspace containing this repository:
+
+```powershell
+git clone https://github.com/sahiljoshi515/Spartacus.git Spartacus
+git -C Spartacus checkout 711db625b3513a34c6521010ea64a35635825b5a
+py -3.13 -m venv .venv
+.\.venv\Scripts\python -m pip install -e .\Spartacus
+```
+
+For live experiments only, create `.env` in the parent workspace—not inside either repository—with `GEMINI_API_KEY` and `SPARTACUS_MODEL=gemini-3.5-flash-lite`. `.env` files are ignored and must never be committed or included in submission archives.
+
+### Offline validation and analysis
+
+From this repository root:
+
+```powershell
+..\.venv\Scripts\python -m unittest discover -s assignment2/tests -v
+..\.venv\Scripts\python report\analyze_results.py
+..\.venv\Scripts\python report\render_report.py
+```
+
+The analysis command reads only sanitized checkpoints in `report/data` and public historical records. It regenerates the submitted CSV tables and SVG figures without credentials, hidden labels, Spartacus execution, or network access. The rendering command uses an installed Microsoft Edge or Google Chrome executable to rebuild `REPORT_FINAL.pdf` without a Python package dependency. The exact live commands, quota precautions, final 86-evaluation scope, timing boundaries, and incomplete `docs`/`logs` configurations are documented in the report's Reproduction and Limitations sections.
+
 ## Repository Structure
 
 Each dataset follows this structure:
