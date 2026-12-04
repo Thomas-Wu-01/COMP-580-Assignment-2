@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
-from assignment2.policy import (
+from assignment2.runner import (
     EXPERIMENT_MODEL,
     DailyQuotaExceeded,
     ExperimentBudgetExceeded,
@@ -175,9 +177,18 @@ class RunnerTests(unittest.TestCase):
 
     def test_submitted_modules_do_not_import_external_diagnostics(self):
         package = Path(__file__).resolve().parents[1]
-        for name in ("minhash.py", "policy.py", "content.py"):
+        for name in ("minhash.py", "policy.py", "content.py", "runner.py"):
             text = (package / name).read_text(encoding="utf-8")
             self.assertNotIn("diagnostics_baseline", text)
+
+    def test_policy_module_entry_point_still_dispatches_to_runner(self):
+        repository = Path(__file__).resolve().parents[2]
+        completed = subprocess.run(
+            [sys.executable, "-m", "assignment2.policy", "experiment", "--datasets", "tickets",
+             "--configurations", "baseline", "--pilot-limit", "1", "--dry-run"],
+            cwd=str(repository), capture_output=True, text=True, timeout=60, check=True,
+        )
+        self.assertEqual(json.loads(completed.stdout)["total_task_executions"], 1)
 
     def test_four_configurations_receive_identical_ordered_tasks(self):
         configurations = ["baseline", "task", "content", "combined"]
@@ -262,8 +273,8 @@ class RunnerTests(unittest.TestCase):
     def test_resume_can_add_datasets_and_extend_task_limit(self):
         empty_summary = {"dataset": "mock", "configuration": "baseline", "aggregate": {}}
         with tempfile.TemporaryDirectory() as directory, \
-                mock.patch("assignment2.policy._load_environment", return_value=["secret"]), \
-                mock.patch("assignment2.policy._run_series", return_value=empty_summary):
+                mock.patch("assignment2.runner._load_environment", return_value=["secret"]), \
+                mock.patch("assignment2.runner._run_series", return_value=empty_summary):
             output = Path(directory) / "experiment"
             run_experiments(
                 ["tickets"], ["baseline"], output,

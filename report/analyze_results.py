@@ -266,7 +266,7 @@ def main() -> None:
         "pairwise_matched_tasks": {row["configuration"]: row["matched_tasks"] for row in pairs},
         "source_hashes": {
             name: hashlib.sha256((REPOSITORY / "assignment2" / name).read_bytes()).hexdigest()
-            for name in ("minhash.py", "policy.py", "content.py")
+            for name in ("minhash.py", "policy.py", "content.py", "runner.py")
         },
     })
     write_csv(DATA / "completed_results.csv", completed)
