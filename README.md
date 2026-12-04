@@ -52,7 +52,7 @@ From this repository root:
 ..\.venv\Scripts\python report\render_report.py
 ```
 
-The analysis command reads only sanitized checkpoints in `report/data` and public historical records. It regenerates the submitted CSV tables and SVG figures without credentials, hidden labels, Spartacus execution, or network access. The rendering command uses an installed Microsoft Edge or Google Chrome executable to rebuild `REPORT_FINAL.pdf` without a Python package dependency. The exact live commands, quota precautions, final 86-evaluation scope, timing boundaries, and incomplete `docs`/`logs` configurations are documented in the report's Reproduction and Limitations sections.
+The analysis command reads only sanitized checkpoints in `report/data` and public historical records. It regenerates every CSV table and SVG figure, including the per-dataset threshold analysis on real public history and the overhead-versus-savings table, without credentials, hidden labels, Spartacus execution, or network access. The rendering command uses an installed Google Chrome or Microsoft Edge executable to rebuild `REPORT_FINAL.pdf` without a Python package dependency. The exact live commands, quota precautions, final 86-evaluation scope, timing boundaries, and incomplete `docs`/`logs` configurations are documented in the report's Reproduction and Limitations sections.
 
 ## Repository Structure
 
