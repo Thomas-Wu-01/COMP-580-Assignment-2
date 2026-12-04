@@ -11,6 +11,7 @@ import argparse
 import html
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 
@@ -105,17 +106,21 @@ def markdown_to_html(markdown: str) -> str:
     return "\n".join(output)
 
 
-def browser_path() -> Path:
+def browser_paths() -> list[Path]:
     candidates = (
-        Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
-        Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
         Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
         Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
+        Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+        Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
     )
-    for candidate in candidates:
-        if candidate.exists():
-            return candidate
-    raise SystemExit("No supported Chromium browser found; print the generated Markdown to PDF manually.")
+    found = [candidate for candidate in candidates if candidate.exists()]
+    for name in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge"):
+        located = shutil.which(name)
+        if located:
+            found.append(Path(located))
+    if not found:
+        raise SystemExit("No supported Chromium browser found; print the generated Markdown to PDF manually.")
+    return found
 
 
 def main() -> None:
@@ -153,13 +158,20 @@ a {{ color: #1d5f8a; text-decoration: none; }}
         temp = Path(temporary)
         html_path = temp / "report.html"
         html_path.write_text(document, encoding="utf-8")
-        subprocess.run([
-            str(browser_path()), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-            f"--user-data-dir={temp / 'browser-profile'}",
-            f"--print-to-pdf={args.output}", html_path.as_uri(),
-        ], check=True, timeout=120)
-    if not args.output.exists() or args.output.stat().st_size < 10_000:
-        raise SystemExit("PDF rendering did not produce a plausible output file")
+        # Render into the temporary directory first: some browsers exit 0
+        # without writing, and an existing output must never pass as fresh.
+        rendered = temp / "report.pdf"
+        for number, browser in enumerate(browser_paths()):
+            subprocess.run([
+                str(browser), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                f"--user-data-dir={temp / ('browser-profile-%d' % number)}",
+                f"--print-to-pdf={rendered}", html_path.as_uri(),
+            ], check=False, timeout=120, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if rendered.exists() and rendered.stat().st_size >= 10_000:
+                break
+        else:
+            raise SystemExit("PDF rendering did not produce a plausible output file")
+        shutil.copyfile(rendered, args.output)
     print(args.output)
 
 
