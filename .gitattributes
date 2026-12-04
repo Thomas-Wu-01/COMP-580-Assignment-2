@@ -1,0 +1,12 @@
+# Submission files use LF on every platform, so the SHA-256 source hashes in
+# the report and the regenerated report/data files match byte-for-byte after a
+# fresh clone (including Windows clones with core.autocrlf=true).
+assignment2/*.py text eol=lf
+assignment2/tests/*.py text eol=lf
+report/**/*.py text eol=lf
+report/data/* text eol=lf
+report/figures/*.svg text eol=lf
+REPORT_DRAFT.md text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+*.pdf binary

@@ -38,14 +38,21 @@ def load_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+def write_text(path: Path, text: str) -> None:
+    """Write UTF-8 with LF endings so outputs are byte-identical on every OS."""
+
+    with path.open("w", encoding="utf-8", newline="\n") as stream:
+        stream.write(text)
+
+
 def dump(path: Path, value: object) -> None:
-    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_text(path, json.dumps(value, indent=2, sort_keys=True) + "\n")
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
     fields = list(dict.fromkeys(key for row in rows for key in row))
     with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -215,7 +222,7 @@ def matched_svg(path: Path, summaries: list[dict]) -> None:
     for ci, label in enumerate(labels):
         parts.append(f'<rect x="{270+ci*145}" y="475" width="14" height="14" fill="{colors[ci]}"/><text x="{290+ci*145}" y="487" font-family="sans-serif" font-size="13">{label}</text>')
     parts.append("</svg>")
-    path.write_text("\n".join(parts), encoding="utf-8")
+    write_text(path, "\n".join(parts))
 
 
 def threshold_svg(path: Path, rows: list[dict]) -> None:
@@ -236,7 +243,7 @@ def threshold_svg(path: Path, rows: list[dict]) -> None:
     for position, (_, label, color) in enumerate(series):
         parts.append(f'<rect x="{115+position*210}" y="397" width="13" height="13" fill="{color}"/><text x="{133+position*210}" y="408" font-family="sans-serif" font-size="12">{label}</text>')
     parts.append("</svg>")
-    path.write_text("\n".join(parts), encoding="utf-8")
+    write_text(path, "\n".join(parts))
 
 
 def main() -> None:
