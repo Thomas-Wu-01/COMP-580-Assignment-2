@@ -10,7 +10,21 @@ You will use this repository and the [Spartacus agentic harness](https://github.
 
 ## Submitted Implementation
 
-The student implementation is in `assignment2/minhash.py`, `assignment2/policy.py`, and `assignment2/content.py`. The final report is available as `REPORT_DRAFT.md` and `REPORT_FINAL.pdf`; sanitized preserved measurements, the two figures, and an offline reproduction script are under `report/`.
+The final report is `REPORT_FINAL.pdf` (source: `REPORT_DRAFT.md`).
+
+**Graded implementation (the three assignment files):**
+
+- `assignment2/minhash.py` — three-word shingles, 128-function MinHash, banded LSH.
+- `assignment2/policy.py` — task-level reuse: LSH retrieval plus per-dataset answer-critical safety gates.
+- `assignment2/content.py` — content-level reuse: exact, reversible line deltas for near-duplicate tool outputs.
+
+**Supporting tooling (not part of the graded logic):**
+
+- `assignment2/runner.py` — experiment harness: runs the four configurations through the unmodified Spartacus harness, calls each dataset's `verify.py`, enforces rate limits, and writes resumable checkpoints. `python -m assignment2.policy experiment ...` still works and simply forwards to `python -m assignment2.runner experiment ...`.
+- `assignment2/tests/` — offline unit tests.
+- `report/` — sanitized experiment data (`report/data`), figures, `analyze_results.py` (offline tables, figures, and threshold/overhead analyses), and `render_report.py` (Markdown to PDF).
+
+Spartacus, the datasets, and every `verify.py` are unmodified.
 
 ### Installation
 
@@ -33,7 +47,7 @@ For live experiments only, create `.env` in the parent workspace—not inside ei
 From this repository root:
 
 ```powershell
-..\.venv\Scripts\python -m unittest discover -s assignment2/tests -v
+..\.venv\Scripts\python -m unittest discover -s assignment2/tests -t . -v
 ..\.venv\Scripts\python report\analyze_results.py
 ..\.venv\Scripts\python report\render_report.py
 ```
