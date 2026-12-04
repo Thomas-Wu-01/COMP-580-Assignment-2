@@ -46,6 +46,12 @@ EXPERIMENT_PROMPT = (
     "write answer.json in the required format and finish."
 )
 EXPERIMENT_TOOLS = frozenset({"read_file", "grep", "list_files", "write_file"})
+# Rows written by this runner time the whole task: task-reuse lookup, public
+# staging, agent execution or answer reuse, and the original verifier.  Only
+# the once-per-series index build and worker-process start-up stay outside.
+# Rows without this marker were recorded before staging, the verifier of a
+# reuse hit, and the lookup of a miss were included.
+TIMING_SCOPE = "end_to_end_v2"
 
 
 @dataclass(frozen=True)
@@ -562,7 +568,9 @@ def _execute_model_task(
     if models.resolve(EXPERIMENT_MODEL) != (EXPERIMENT_MODEL, "gemini"):
         raise ExperimentError("required Gemini model routing failed")
     stage = run_dir / "_workspace"
+    started = time.perf_counter()
     task = _stage_public_task(dataset, tid, stage)
+    staging_seconds = time.perf_counter() - started
     from .content import ContentReuseCache, wrap_tools
 
     content_enabled = configuration in {"content", "combined"}
@@ -576,7 +584,6 @@ def _execute_model_task(
         "estimated_input_tokens_reserved": 0,
     }
     transcript: List[Dict[str, Any]] = []
-    started = time.perf_counter()
     termination = "exception"
     error = None
     original_complete = provider.complete
@@ -724,7 +731,9 @@ def _execute_model_task(
                 answer = candidate
         except (OSError, ValueError) as exc:
             error = error or _safe_error(exc, secrets)
+    verifier_started = time.perf_counter()
     verifier_exit = _verify(dataset, tid, answer_path)
+    verifier_seconds = time.perf_counter() - verifier_started
     if "harness" in locals():
         transcript = [
             {
@@ -763,6 +772,9 @@ def _execute_model_task(
         **state,
         "http_retries": max(0, state["http_attempts"] - state["model_requests"]),
         "elapsed_seconds": round(time.perf_counter() - started, 6),
+        "timing_scope": TIMING_SCOPE,
+        "staging_seconds": round(staging_seconds, 6),
+        "verifier_seconds": round(verifier_seconds, 6),
         "error": error, "infrastructure_failure": infrastructure_failure,
         "completed": not infrastructure_failure, "content": content_metrics,
         "limits": {
@@ -927,13 +939,18 @@ def _task_reuse_result(
     limits: ExperimentLimits,
     lookup_seconds: float,
 ) -> Dict[str, Any]:
+    started = time.perf_counter()
     stage = run_dir / "_workspace"
     _stage_public_task(dataset, str(task["tid"]), stage)
+    staging_seconds = time.perf_counter() - started
     answer_path = stage / "answer.json"
     _write_json(answer_path, decision.answer)
+    verifier_started = time.perf_counter()
     verifier_exit = _verify(dataset, str(task["tid"]), answer_path)
+    verifier_seconds = time.perf_counter() - verifier_started
     _write_json(run_dir / "answer.json", decision.answer)
     shutil.rmtree(stage, ignore_errors=True)
+    elapsed = round(lookup_seconds + (time.perf_counter() - started), 6)
     return {
         "dataset": dataset, "configuration": configuration, "task_id": task["tid"],
         "sequence": int(task["seq"]), "model": EXPERIMENT_MODEL,
@@ -943,10 +960,12 @@ def _task_reuse_result(
         "task_reuse_similarity": decision.similarity, "task_lookup_seconds": lookup_seconds,
         "termination_reason": "task_reuse", "model_requests": 0, "http_attempts": 0,
         "http_retries": 0, "input_tokens": 0, "output_tokens": 0, "tool_calls": 0,
-        "tool_errors": 0, "elapsed_seconds": lookup_seconds,
+        "tool_errors": 0, "elapsed_seconds": elapsed,
+        "timing_scope": TIMING_SCOPE, "staging_seconds": round(staging_seconds, 6),
+        "verifier_seconds": round(verifier_seconds, 6),
         "rate_limit_wait_seconds": 0.0, "provider_execution_seconds": 0.0,
         "rpm_wait_seconds": 0.0, "tpm_wait_seconds": 0.0,
-        "active_execution_seconds": lookup_seconds, "local_processing_seconds": lookup_seconds,
+        "active_execution_seconds": elapsed, "local_processing_seconds": elapsed,
         "error": None, "infrastructure_failure": verifier_exit is None,
         "completed": verifier_exit is not None,
         "content": {"calls": 0, "eligible_calls": 0, "successful_compressions": 0,
@@ -999,6 +1018,9 @@ def _run_series(spec: Mapping[str, Any]) -> Dict[str, Any]:
                 rate_limit, rate_limit_state,
             )
             result["task_lookup_seconds"] = lookup_seconds
+            for key in ("elapsed_seconds", "active_execution_seconds", "local_processing_seconds"):
+                if key in result:  # a miss still paid for its lookup
+                    result[key] = round(float(result[key]) + lookup_seconds, 6)
             _write_json(run_dir / "result.json", result)
         saved[tid] = result
         if reuse_policy is not None and result.get("verification") == "PASS" and isinstance(result.get("answer"), dict):

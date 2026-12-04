@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
+from assignment2.policy import ReuseDecision, TaskReusePolicy
 from assignment2.runner import (
     EXPERIMENT_MODEL,
+    TIMING_SCOPE,
     DailyQuotaExceeded,
     ExperimentBudgetExceeded,
     ExperimentLimits,
@@ -19,7 +24,10 @@ from assignment2.runner import (
     SharedRateLimiter,
     _aggregate,
     _load_jsonl,
+    _public_tasks,
+    _run_series,
     _stage_public_task,
+    _task_reuse_result,
     _write_jsonl,
     experiment_plan,
     run_experiments,
@@ -180,6 +188,53 @@ class RunnerTests(unittest.TestCase):
         for name in ("minhash.py", "policy.py", "content.py", "runner.py"):
             text = (package / name).read_text(encoding="utf-8")
             self.assertNotIn("diagnostics_baseline", text)
+
+    def test_reuse_hit_elapsed_covers_lookup_staging_and_verifier(self):
+        task = _public_tasks("tickets")[0][3]
+        decision = ReuseDecision(True, {"resolution_id": "R-01"}, "H-test", 1.0, "test", 1)
+
+        def slow_verifier(*args):
+            time.sleep(0.05)
+            return 0
+
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch("assignment2.runner._verify", side_effect=slow_verifier):
+            result = _task_reuse_result(
+                "tickets", "task", task, decision, Path(directory), ExperimentLimits(), 0.25,
+            )
+        self.assertEqual(result["timing_scope"], TIMING_SCOPE)
+        self.assertGreaterEqual(result["verifier_seconds"], 0.05)
+        self.assertGreaterEqual(
+            result["elapsed_seconds"],
+            0.25 + result["staging_seconds"] + result["verifier_seconds"] - 1e-5,
+        )
+        self.assertEqual(result["active_execution_seconds"], result["elapsed_seconds"])
+
+    def test_reuse_miss_lookup_is_charged_to_model_task_elapsed(self):
+        worker_result = {
+            "task_id": _public_tasks("tickets")[0][1], "verification": "FAIL", "completed": True, "infrastructure_failure": False,
+            "termination_reason": "normal", "elapsed_seconds": 10.0,
+            "active_execution_seconds": 4.0, "local_processing_seconds": 1.0,
+        }
+
+        def slow_miss(policy, incoming):
+            time.sleep(0.02)
+            return ReuseDecision(False, None, None, None, "test miss", 0)
+
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch("assignment2.runner._run_worker_subprocess", return_value=dict(worker_result)), \
+                mock.patch.object(TaskReusePolicy, "decide", autospec=True, side_effect=slow_miss),                 contextlib.redirect_stdout(io.StringIO()):
+            summary = _run_series({
+                "dataset": "tickets", "configuration": "task", "output_dir": directory,
+                "task_limit": 1, "limits": ExperimentLimits().__dict__, "content_options": {},
+                "rate_limit": RateLimitConfig().__dict__, "resume": False,
+            })
+            rows = _load_jsonl(Path(directory) / "task" / "tickets" / "results.jsonl")
+        (row,) = rows.values()
+        self.assertGreaterEqual(row["task_lookup_seconds"], 0.02)
+        self.assertAlmostEqual(row["elapsed_seconds"], 10.0 + row["task_lookup_seconds"], places=5)
+        self.assertAlmostEqual(row["active_execution_seconds"], 4.0 + row["task_lookup_seconds"], places=5)
+        self.assertEqual(summary["aggregate"]["records"], 1)
 
     def test_policy_module_entry_point_still_dispatches_to_runner(self):
         repository = Path(__file__).resolve().parents[2]
